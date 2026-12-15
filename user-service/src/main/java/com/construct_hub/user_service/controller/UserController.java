@@ -1,10 +1,14 @@
 package com.construct_hub.user_service.controller;
 
 import com.construct_hub.user_service.Model.User;
+import com.construct_hub.user_service.dto.UserRequest;
+import com.construct_hub.user_service.dto.UserResponse;
 import com.construct_hub.user_service.service.UserService;
+import jakarta.validation.Valid;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,13 +22,15 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping("/register")
-    ResponseEntity<String> createUser(@RequestBody User user){
-        return userService.createUser(user);
+    public ResponseEntity<UserResponse> registerUser(@Valid @RequestBody UserRequest userRequest){
+        UserResponse userResponse= userService.registerUser(userRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).body(userResponse);
     }
 
     @GetMapping("/get/{id}")
-    ResponseEntity<User> getUsers(@PathVariable Long id) {
-        return userService.getUsers(id);
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id){
+        UserResponse response=userService.getUserById(id);
+        return ResponseEntity.ok(response);
     }
 
 
