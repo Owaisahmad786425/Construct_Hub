@@ -68,14 +68,14 @@ public class UserService {
     public UserResponse convertToResponse(User user){
         UserResponse response=new UserResponse();
 
-        response.setUserId(user.getUser_id());
+        response.setUserId(user.getUserId());
         response.setName(user.getName());
         response.setEmail(user.getEmail());
         response.setPhone(user.getPhone());
         response.setAddress(user.getAddress());
         response.setRole(user.getRole());
-        response.setCreatedAt(user.getCreated_at());
-        response.setUpdatedAt(user.getUpdated_at());
+        response.setCreatedAt(user.getCreatedAt());
+        response.setUpdatedAt(user.getUpdatedAt());
 
         return response;
 
