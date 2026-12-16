@@ -1,6 +1,8 @@
 package com.construct_hub.user_service.controller;
 
 import com.construct_hub.user_service.Model.User;
+import com.construct_hub.user_service.dto.LoginRequest;
+import com.construct_hub.user_service.dto.LoginResponse;
 import com.construct_hub.user_service.dto.UserRequest;
 import com.construct_hub.user_service.dto.UserResponse;
 import com.construct_hub.user_service.service.UserService;
@@ -10,7 +12,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -28,10 +33,24 @@ public class UserController {
     }
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id){
-        UserResponse response=userService.getUserById(id);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt){
+        Long loggedInUserId= Long.valueOf(jwt.getSubject());
+
+        String role=jwt.getClaimAsString("role");
+
+        if(!loggedInUserId.equals(id) && !"ADMIN".equals(role)){
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Access denied"
+            );
+        }
+        return ResponseEntity.ok(userService.getUserById(id));
     }
 
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> loginUser(@Valid @RequestBody LoginRequest request){
+        LoginResponse response=userService.loginUser(request);
+        return ResponseEntity.ok(response);
+    }
 
 }

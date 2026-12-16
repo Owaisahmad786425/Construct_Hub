@@ -4,6 +4,8 @@ package com.construct_hub.user_service.service;
 import com.construct_hub.user_service.Enums.Role;
 import com.construct_hub.user_service.Model.User;
 import com.construct_hub.user_service.Respository.UserRepository;
+import com.construct_hub.user_service.dto.LoginRequest;
+import com.construct_hub.user_service.dto.LoginResponse;
 import com.construct_hub.user_service.dto.UserRequest;
 import com.construct_hub.user_service.dto.UserResponse;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     //for registration of new user
     public UserResponse registerUser(UserRequest request) {
@@ -84,5 +87,27 @@ public class UserService {
     public UserResponse getUserById(Long id){
         User user=userRepository.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found with id: "+id));
         return convertToResponse(user);
+    }
+
+    public LoginResponse loginUser(LoginRequest request){
+        String email=request.getEmail().trim().toLowerCase(Locale.ROOT);
+
+        User user=userRepository.findByEmail(email)
+                .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+
+        if(request.getPassword().getBytes(StandardCharsets.UTF_8).length>72 || !passwordEncoder.matches(
+                request.getPassword(),user.getPassword()
+        )){
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+
+        String token= jwtService.generateToken(user);
+
+        return new LoginResponse(
+                user.getUserId(),
+                user.getEmail(),
+                user.getRole(),
+                token
+        );
     }
 }
