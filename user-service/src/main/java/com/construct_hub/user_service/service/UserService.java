@@ -4,15 +4,14 @@ package com.construct_hub.user_service.service;
 import com.construct_hub.user_service.Enums.Role;
 import com.construct_hub.user_service.Model.User;
 import com.construct_hub.user_service.Respository.UserRepository;
-import com.construct_hub.user_service.dto.LoginRequest;
-import com.construct_hub.user_service.dto.LoginResponse;
-import com.construct_hub.user_service.dto.UserRequest;
-import com.construct_hub.user_service.dto.UserResponse;
+import com.construct_hub.user_service.dto.*;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.boot.webmvc.autoconfigure.WebMvcProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
@@ -110,4 +109,69 @@ public class UserService {
                 token
         );
     }
+
+    @Transactional
+    public UserResponse updateUser(Long id, UpdateUserRequest request){
+        User user=userRepository.findById(id)
+                .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"User Not Found"));
+
+        if(!request.getPhone().equals(user.getPhone()) && userRepository.existsByPhone(request.getPhone())){
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Phone number already exists");
+        }
+
+        user.setName(request.getName());
+        user.setPhone(request.getPhone());
+        user.setAddress(request.getAddress());
+
+        User updatedUser=userRepository.save(user);
+        return convertToResponse(updatedUser);
+    }
+
+   @Transactional
+    public Boolean updatePassword(Long id,ChangePasswordRequest request){
+       User user=userRepository.findById(id)
+               .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"User Not Found"));
+
+       if (request.getOldPassword().getBytes(StandardCharsets.UTF_8).length > 72
+               || request.getNewPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+
+           throw new ResponseStatusException(
+                   HttpStatus.BAD_REQUEST, "Password is too long");
+       }
+
+
+       if(!passwordEncoder.matches(request.getOldPassword(),user.getPassword())){
+           throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Current password is incorrect");
+       }
+
+       if(request.getOldPassword().equals(request.getNewPassword())){
+           throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"New password cannot be same as old password");
+       }
+       user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+
+       userRepository.save(user);
+       return true;
+   }
+
+   @Transactional
+    public UserResponse updateRole(Long id, UpdateRoleRequest request){
+        User user=userRepository.findById(id)
+                .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"User Not Found"));
+
+        if(request.getRole()==Role.ADMIN){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Cannot assign ADMIN role");
+        }
+
+        if(user.getRole()==Role.ADMIN){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Cannot update ADMIN role");
+        }
+
+        if(user.getRole()==request.getRole()){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"User already has the role: "+request.getRole());
+        }
+
+        user.setRole(request.getRole());
+        User updatedUser=userRepository.save(user);
+        return convertToResponse(updatedUser);
+   }
 }

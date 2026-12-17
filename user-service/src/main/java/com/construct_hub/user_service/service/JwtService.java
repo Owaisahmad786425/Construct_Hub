@@ -24,7 +24,7 @@ public class JwtService {
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(3600))
                 .claim("role",user.getRole().name())
-                .claim("role",user.getRole().name())
+                .claim("email",user.getEmail())
                 .build();
 
         JwsHeader header=JwsHeader

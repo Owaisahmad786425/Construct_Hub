@@ -23,7 +23,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,"/users/register","/users/login").permitAll()
 
                         .requestMatchers(HttpMethod.GET,"/users/get/**").authenticated()
-
+                        .requestMatchers(HttpMethod.PUT,"/users/update")
+                        .authenticated()
+                        .requestMatchers(HttpMethod.PATCH,"/users/*/role")
+                        .authenticated()
+                        .requestMatchers(HttpMethod.PUT,"/users/update/password")
+                        .authenticated()
                         .anyRequest().denyAll()
                 )
                 .oauth2ResourceServer(oauth2->oauth2.jwt(Customizer.withDefaults()));

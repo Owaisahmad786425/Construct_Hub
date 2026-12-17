@@ -1,10 +1,7 @@
 package com.construct_hub.user_service.controller;
 
 import com.construct_hub.user_service.Model.User;
-import com.construct_hub.user_service.dto.LoginRequest;
-import com.construct_hub.user_service.dto.LoginResponse;
-import com.construct_hub.user_service.dto.UserRequest;
-import com.construct_hub.user_service.dto.UserResponse;
+import com.construct_hub.user_service.dto.*;
 import com.construct_hub.user_service.service.UserService;
 import jakarta.validation.Valid;
 import lombok.NoArgsConstructor;
@@ -52,5 +49,32 @@ public class UserController {
         LoginResponse response=userService.loginUser(request);
         return ResponseEntity.ok(response);
     }
+
+    @PutMapping("/update")
+    public ResponseEntity<UserResponse> updateUser(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateUserRequest request){
+        Long userId=Long.valueOf(jwt.getSubject());
+
+        UserResponse userResponse=userService.updateUser(userId,request);
+        return ResponseEntity.ok(userResponse);
+    }
+
+
+    @PutMapping("/update/password")
+    public ResponseEntity<Boolean> updatePassword(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody ChangePasswordRequest request){
+        Long userId=Long.valueOf(jwt.getSubject());
+
+        return ResponseEntity.ok(userService.updatePassword(userId,request));
+}
+
+@PatchMapping("/{id}/role")
+    public ResponseEntity<UserResponse> updateRole(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt,@Valid @RequestBody UpdateRoleRequest request){
+        String role=jwt.getClaimAsString("role");
+
+        if(!"ADMIN".equals(role)){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Access denied");
+        }
+
+        return ResponseEntity.ok(userService.updateRole(id,request));
+}
 
 }
