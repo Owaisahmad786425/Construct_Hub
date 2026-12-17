@@ -77,4 +77,15 @@ public class UserController {
         return ResponseEntity.ok(userService.updateRole(id,request));
 }
 
+@GetMapping("/all")
+    public ResponseEntity<List<UserResponse>> getAllUsers(@AuthenticationPrincipal Jwt jwt){
+        String role=jwt.getClaimAsString("role");
+
+        if(!"ADMIN".equals(role)){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Access denied");
+        }
+
+        return ResponseEntity.ok(userService.getAllUsers());
+}
+
 }

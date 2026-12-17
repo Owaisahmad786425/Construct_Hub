@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -174,4 +175,10 @@ public class UserService {
         User updatedUser=userRepository.save(user);
         return convertToResponse(updatedUser);
    }
+public List<UserResponse> getAllUsers(){
+        List<User> users=userRepository.findAll();
+
+        return users.stream().map(this::convertToResponse).toList();
+}
+
 }
