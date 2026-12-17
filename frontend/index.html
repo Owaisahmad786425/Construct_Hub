@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construct Hub | Account</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#152842;font:15px/1.5 "Segoe UI",Arial,sans-serif;background:linear-gradient(#f9fbff,#e5effe);min-height:100vh;display:grid;place-items:center;padding:34px 16px}
+#city{position:fixed;bottom:0;width:100%;z-index:-1;pointer-events:none}
+main{width:min(424px,100%);min-width:0}
+header{display:flex;align-items:center;justify-content:center;gap:10px;font-size:25px;font-weight:750;letter-spacing:-1px;margin-bottom:25px}
+header span{color:#2161dc}
+article{background:white;border-radius:19px;padding:34px 36px;border:1px solid #dae4f2;box-shadow:0 14px 45px #32578e14,0 3px 6px #1c437308}
+h1{font-size:28px;letter-spacing:-1px;line-height:1.25;margin:0 0 6px}
+p{margin:0;color:#617089;font-size:14px;overflow-wrap:anywhere}
+form{margin-top:24px;display:grid;gap:17px}
+label{display:block;font-weight:600;font-size:14px}
+input,button{font:inherit;border-radius:9px}
+input{width:100%;border:1px solid #cdd7e5;display:block;padding:12px 14px;margin-top:6px;color:inherit;font-weight:400;font-size:15px;background:white}
+input::placeholder{color:#8695ab}
+:focus-visible{outline:3px solid #a8ccff;outline-offset:1px}
+button{cursor:pointer;color:#195ed7;font-weight:600;padding:0;background:none;border:none}
+button:hover{text-decoration:underline}
+.primary{background:#205fdb;color:white;padding:13px;margin-top:5px;width:100%}
+.primary:hover{background:#174fbf;text-decoration:none}
+button:disabled{opacity:.6;cursor:wait}
+footer{border-top:1px solid #e5ebf3;margin-top:25px;padding-top:21px;text-align:center;font-size:14px;color:#586980}
+.secret{position:relative}.secret input{padding-right:47px}
+.eye{position:absolute;right:4px;top:0;height:100%;display:grid;place-items:center;width:40px;color:#657690}
+nav{display:flex;gap:15px;flex-wrap:wrap;margin-bottom:22px;font-size:14px}
+nav button:last-child{margin-left:auto;color:#586980}
+.active{color:#172c48;border-bottom:2px solid #2161dc;border-radius:0}
+#msg:not(:empty){margin-top:15px;background:#fff0ed;color:#a03223;border-radius:8px;padding:10px;font-size:14px}
+#msg.ok:not(:empty){background:#e6f8ef;color:#176341}
+.row{border-top:1px solid #dde5ef;padding:14px 0;overflow-wrap:anywhere}
+#results{margin-top:18px;max-height:320px;overflow:auto}
+@media(max-width:550px){article{padding:26px 22px}#city{width:180%;left:-40%}}
+</style></head>
+<body>
+<svg id="city" viewBox="0 0 1440 550" aria-hidden="true" fill="none" stroke="#9bbce8" stroke-width="1.4">
+<defs>
+<pattern id="glass" width="17" height="27" patternUnits="userSpaceOnUse"><path d="M0 27V0H17"/></pattern>
+<pattern id="truss" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0L20 20M0 20L20 0"/></pattern>
+<g id="crane">
+<path d="M140 500V80H160V500Z M40 80V60H420V80Z" fill="url(#truss)"/>
+<path d="M40 60L150 0L420 60M120 60L150 0L180 60M150 0L302 60M150 0V60M340 80V168L347 178L354 168V80M347 178v5a5 5 0 1 1-5 5"/>
+<path d="M42 80v30h48V80M160 80h32v26h-32" fill="#c8def9"/>
+</g>
+<g id="block" fill="#e4efff">
+<path d="M0 500V140L104 110L165 133V500Z"/>
+<path d="M0 500V140L104 110V500Z" fill="url(#glass)"/>
+<path d="M116 130V500M130 136V500M144 142V500M158 148V500"/>
+</g>
+</defs>
+<path fill="#d8e7fc" stroke="none" opacity=".72" d="M0 550V250h80v75h95V225h52v180h90v-79h35v-22h60v127h80v-54h63v95h321v-90h95v52h52V298h86v102h60V255h68v84h60V179h78v200h65v171Z"/>
+<g opacity=".78"><use href="#crane" transform="translate(-10 52)"/>
+<use href="#crane" transform="translate(1380 135) scale(-.76 .76)"/>
+<use href="#block" transform="translate(-33 103) scale(1.18)"/>
+<use href="#block" transform="translate(163 290) scale(.86)"/>
+<use href="#block" transform="translate(310 360) scale(.65)"/>
+<use href="#block" transform="translate(1290 6) scale(1.25)"/>
+<use href="#block" transform="translate(1210 210) scale(-1 1)"/>
+<use href="#block" transform="translate(1100 350) scale(-.75 .75)"/></g></svg>
+<main>
+<header><svg width="39" height="42" viewBox="0 0 39 42" fill="#2161dc" aria-hidden="true"><path d="M1 39V12L19 2V39H12V14L8 16V39Z"/><path fill="#153565" d="M22 8L38 17V39H31V21L28 19V39H22Z"/></svg><div>Construct<span>Hub</span></div></header>
+<article><nav></nav><section></section><p role="status" id="msg"></p></article>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let session,profile,busy=false;
+function note(text='',ok=false){
+  $('#msg').className=ok?'ok':'';
+  $('#msg').textContent=text;
+}
+function link(action,label){
+  return '<button type="button" data-go="'+action+'">'+label+'</button>';
+}
+function field(name,label,type='text',hint='',attrs=''){
+  const secret=type==='password';
+  const input='<input aria-label="'+label+'" name="'+name+'" type="'+type+'" placeholder="'+hint+'" '+attrs+(name==='address'?'':' required')+'>';
+  return '<div><label for="f-'+name+'">'+label+'</label><div class="secret">'+input.replace('<input','<input id="f-'+name+'"')+
+    (secret?'<button type="button" class="eye" aria-label="Show password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d=""/></svg></button>':'')+'</div></div>';
+}
+const nameField=field('name','Full name','text','Your name','autocomplete="name" maxlength="255"');
+const email=field('email','Email address','email','you@example.com','autocomplete="email" maxlength="255"');
+const phone=field('phone','Phone number','tel','10 to 15 digits','autocomplete="tel" pattern="[+]?[0-9]{10,15}"');
+const address=field('address','Address (optional)','text','Street, city','maxlength="255"');
+const password=(name,label,fresh)=>field(name,label,'password',fresh?'At least 8 characters':'Enter your password',fresh?'autocomplete="new-password" minlength="8"':'autocomplete="current-password"');
+function show(page){
+  note();
+  const admin=session?.role==='ADMIN';
+  $('nav').innerHTML=session?link('profile','Profile')+link('security','Password')+(admin?link('users','Users'):'')+link('logout','Sign out'):'';
+  $('nav').hidden=!session;
+  $('nav').style.display=session?'flex':'none';
+  $('nav [data-go="'+page+'"]')?.classList.add('active');
+  const screens={
+    login:['Welcome back','Sign in to your Construct Hub account.',email+password('password','Password',false),'Sign in','New to Construct Hub? '+link('register','Create account')],
+    register:['Create account','Enter your details to get started.',nameField+email+phone+address+password('password','Password',true),'Create account','Already registered? '+link('login','Sign in')],
+    profile:['My profile','',nameField+phone+address,'Save changes'],
+    security:['Change password','Use at least 8 characters for your new password.',password('oldPassword','Current password',false)+password('newPassword','New password',true),'Update password'],
+    users:['Manage users','Find an account to review or change its role.',field('id','User ID','text','Enter a user ID','pattern="[1-9][0-9]*" inputmode="numeric"'),'Find user']
+  };
+  const [title,subtitle,fields,submit,foot]=screens[page];
+  $('section').innerHTML='<h1>'+title+'</h1><p></p><form id="'+page+'">'+fields+'<button class="primary">'+submit+'</button></form>'+(foot?'<footer>'+foot+'</footer>':'')+(page==='users'?'<footer>'+link('all','Show all users')+'</footer><div id="results"></div>':'');
+  $('section p').textContent=page==='profile'?profile.email+' · '+profile.role+' · ID '+profile.userId:subtitle;
+  if(page==='profile') for(const key of ['name','phone','address']) $('form').elements[key].value=profile[key]??'';
+}
+function logout(){
+  session=profile=null;
+  show('login');
+}
+async function api(path,method='GET',body){
+  const headers={'Content-Type':'application/json'};
+  if(session) headers.Authorization='Bearer '+session.token;
+  const res=await fetch('/users/'+path,{method,headers,body:JSON.stringify(body)});
+  if(res.status===401 && session){
+    logout();
+    throw Error('Session expired. Please sign in again.');
+  }
+  if(!res.ok) throw Error(({
+    400:'Check your details and try again.',
+    401:'Incorrect email or password.',
+    403:path==='all'?'The server blocks the user list. Search by ID instead.':path==='update/password'?'Current password is incorrect.':'Access denied.',
+    404:'User not found.',
+    409:path==='register'?'Email or phone already registered.':'Phone number already registered.',
+    502:'Cannot reach the user service. Start Spring Boot on port 8081.'
+  })[res.status]||'Request failed. Please try again.');
+  return res.json();
+}
+async function run(task){
+  if(busy)return;
+  busy=true;
+  note();
+  document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{await task()}catch(e){note(e.message)}
+  finally{
+    busy=false;
+    document.querySelectorAll('button').forEach(b=>b.disabled=false);
+  }
+}
+function results(users){
+  $('#results').replaceChildren();
+  if(!users.length)note('No users found.');
+  for(const user of users){
+    const row=document.createElement('div');
+    row.className='row';
+    row.textContent=user.name+' #'+user.userId;
+    const info=document.createElement('p');
+    info.textContent=user.email+' · '+user.role;
+    row.append(info);
+    if(['CUSTOMER','PROVIDER'].includes(user.role)){
+      const btn=document.createElement('button');
+      const role=user.role==='CUSTOMER'?'PROVIDER':'CUSTOMER';
+      btn.textContent='Change to '+role.toLowerCase();
+      btn.onclick=()=>run(async()=>{
+        if(!confirm('Change '+user.name+' to '+role+'?'))return;
+        const updated=await api(user.userId+'/role','PATCH',{role});
+        results(users.map(u=>u.userId===user.userId?updated:u));
+        note('Role updated. The user should sign in again.',true);
+      });
+      row.append(btn);
+    }
+    $('#results').append(row);
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b||busy)return;
+  if(b.matches('.eye')){
+    const input=b.previousElementSibling;
+    const reveal=input.type==='password';
+    input.type=reveal?'text':'password';
+    b.setAttribute('aria-label',reveal?'Hide password':'Show password');
+    b.querySelector('.slash').setAttribute('d',reveal?'M3 3L21 21':'');
+  }
+  const action=b.dataset.go;
+  if(action==='logout')logout();
+  else if(action==='all')run(async()=>results(await api('all')));
+  else if(action)show(action);
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const form=e.target;
+  run(async()=>{
+    const data=Object.fromEntries(new FormData(form));
+    for(const key in data){
+      if(/password/i.test(key)){
+        if(new TextEncoder().encode(data[key]).length>72)throw Error('Password exceeds 72 bytes.');
+      }else data[key]=data[key].trim();
+      if(key!=='address'&&!data[key].trim())throw Error('Complete all required fields.');
+    }
+    switch(form.id){
+      case 'register':
+        await api('register','POST',data);
+        show('login');
+        $('input').value=data.email;
+        note('Account created. Sign in to continue.',true);
+        break;
+      case 'login':
+        session=await api('login','POST',data);
+        try{profile=await api('get/'+session.userId)}
+        catch(error){session=null;throw error}
+        show('profile');
+        break;
+      case 'profile':
+        profile=await api('update','PUT',data);
+        show('profile');
+        note('Profile saved.',true);
+        break;
+      case 'security':
+        if(data.oldPassword===data.newPassword)throw Error('Choose a different password.');
+        await api('update/password','PUT',data);
+        logout();
+        note('Password updated. Sign in again.',true);
+        break;
+      case 'users':
+        $('#results').replaceChildren();
+        results([await api('get/'+data.id)]);
+    }
+  });
+});
+show('login');
+</script></body></html>
